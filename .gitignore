@@ -1,0 +1,7 @@
+/build/
+/work/
+/dist/
+*.user
+*.pdb
+*.obj
+/.vs/

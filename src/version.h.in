@@ -1,0 +1,5 @@
+#pragma once
+
+namespace gf {
+inline constexpr wchar_t applicationVersion[] = L"@PROJECT_VERSION@";
+}

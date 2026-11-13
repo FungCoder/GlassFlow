@@ -1,0 +1,28 @@
+#include <windows.h>
+1 ICON "@PROJECT_SOURCE_DIR@/resources/app.ico"
+// Keep third-party notices inside the single-file release.
+101 RCDATA "@PROJECT_SOURCE_DIR@/third_party/krabsetw/LICENSE"
+102 RCDATA "@PROJECT_SOURCE_DIR@/THIRD_PARTY_NOTICES.md"
+1 VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK 0x3fL
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404b0"
+  BEGIN
+   VALUE "FileDescription", "GlassFlow 浮光流量"
+   VALUE "FileVersion", "@PROJECT_VERSION@"
+   VALUE "ProductName", "GlassFlow"
+   VALUE "ProductVersion", "@PROJECT_VERSION@"
+   VALUE "OriginalFilename", "GlassFlow.exe"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x804, 1200
+ END
+END
