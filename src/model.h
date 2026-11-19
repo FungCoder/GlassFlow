@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cwchar>
 #include <string>
+#include <optional>
 #include <vector>
 
 namespace gf {
@@ -22,7 +23,26 @@ struct Adapter {
     bool physical = false;
 };
 enum class TraceState { NeedsAdmin, Starting, Running, Failed, Stopped };
+struct CpuTimes { uint64_t idle, kernel, user; };
+inline std::optional<double> cpuUsage(CpuTimes before, CpuTimes after) {
+    if (after.idle < before.idle || after.kernel < before.kernel || after.user < before.user)
+        return std::nullopt;
+    const auto idle = after.idle - before.idle;
+    const auto kernel = after.kernel - before.kernel;
+    // Windows includes idle time in kernel time.
+    if (idle > kernel) return std::nullopt;
+    const double user = static_cast<double>(after.user - before.user);
+    const double total = static_cast<double>(kernel) + user;
+    if (total == 0) return std::nullopt;
+    return 100.0 * (static_cast<double>(kernel - idle) + user) / total;
+}
+struct MemoryUsage {
+    uint64_t used, total;
+    double percent() const { return 100.0 * static_cast<double>(used) / static_cast<double>(total); }
+};
 struct Snapshot {
+    std::optional<double> cpuPercent;
+    std::optional<MemoryUsage> memory;
     Rate total;
     std::vector<AppRate> downloads, uploads;
     std::vector<Adapter> adapters;

@@ -86,6 +86,13 @@ int wmain(int count, wchar_t** arguments) {
     rate = calculateRate({2000, 3000}, {5, 7}, 1);
     expect(rate.down == 0 && rate.up == 0, "counter reset cannot underflow");
     expect(calculateRate({}, {5, 7}, 0).up == 0, "zero time guarded");
+    const CpuTimes baseline{100, 200, 100};
+    expect(cpuUsage(baseline, {150, 260, 140}) == 50.0, "CPU excludes idle from kernel time");
+    expect(cpuUsage(baseline, {200, 300, 100}) == 0.0, "idle CPU is zero percent");
+    expect(cpuUsage(baseline, {100, 250, 150}) == 100.0, "fully busy CPU is 100 percent");
+    expect(!cpuUsage(baseline, baseline) && !cpuUsage(baseline, {99, 250, 150}) &&
+        !cpuUsage(baseline, {200, 250, 150}), "invalid CPU deltas have no reading");
+    expect(MemoryUsage{3, 4}.percent() == 75.0, "physical memory usage ratio");
     std::vector<AppRate> rows;
     for (int i = 0; i < 9; ++i) rows.push_back({static_cast<DWORD>(i), std::to_wstring(i), L"", {static_cast<double>(i), static_cast<double>(8 - i)}});
     auto uploads = rows;
@@ -109,6 +116,10 @@ int wmain(int count, wchar_t** arguments) {
         }
         expect(snapshot.sampled, "background sampler reaches second sample");
         expect(std::isfinite(snapshot.total.down) && snapshot.total.down >= 0, "real adapter rate valid");
+        expect(snapshot.cpuPercent && *snapshot.cpuPercent >= 0 && *snapshot.cpuPercent <= 100,
+            "live CPU usage is valid without enabling ranking");
+        expect(snapshot.memory && snapshot.memory->total > 0 && snapshot.memory->used <= snapshot.memory->total,
+            "live physical memory usage is valid without enabling ranking");
         if (!isElevated()) expect(snapshot.traceState == TraceState::NeedsAdmin, "unprivileged mode reports permission requirement");
         else {
             expect(snapshot.traceState == TraceState::Running, "elevated ETW starts");
@@ -118,6 +129,7 @@ int wmain(int count, wchar_t** arguments) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1100));
         snapshot = telemetry.snapshot();
         expect(!snapshot.networkError.empty() && snapshot.total.down == 0, "disconnected selection reports error");
+        expect(snapshot.cpuPercent && snapshot.memory, "resource usage survives an unavailable network interface");
         const auto start = std::chrono::steady_clock::now();
         telemetry.stop(); telemetry.stop();
         expect(std::chrono::steady_clock::now() - start < std::chrono::seconds(5), "shutdown is bounded and repeatable");

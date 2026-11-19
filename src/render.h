@@ -11,7 +11,7 @@ namespace gf {
 namespace layout {
 inline constexpr int compactWidth = 84, compactHeight = 44;
 inline constexpr int panelWidth = 280, panelHeight = 352;
-inline constexpr int compactRadius = 10, panelRadius = 15;
+inline constexpr int compactRadius = 16, panelRadius = 19;
 inline constexpr D2D1_RECT_F permissionButton{35, 216, 245, 250};
 inline constexpr D2D1_RECT_F blogLink{12, 322, 268, 349};
 }

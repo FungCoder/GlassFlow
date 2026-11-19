@@ -59,6 +59,7 @@ struct Telemetry::Impl {
     krabs::kernel::network_tcpip_provider tcp;
     krabs::kernel_provider udp{EVENT_TRACE_FLAG_NETWORK_TCPIP, krabs::guids::udp_ip};
     Clock::time_point lastSample = Clock::now();
+    std::optional<CpuTimes> previousCpu;
     uint64_t lastAdapter = UINT64_MAX - 1;
 
     void event(const EVENT_RECORD& record, const krabs::trace_context& context) noexcept {
@@ -168,6 +169,26 @@ struct Telemetry::Impl {
         next.uploads = next.downloads;
         sortTop(next.downloads, true); sortTop(next.uploads, false);
     }
+    void sampleResources(Snapshot& next, double seconds) {
+        FILETIME idle{}, kernel{}, user{};
+        if (GetSystemTimes(&idle, &kernel, &user)) {
+            const auto ticks = [](FILETIME time) {
+                return (static_cast<uint64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
+            };
+            const CpuTimes current{ticks(idle), ticks(kernel), ticks(user)};
+            if (previousCpu && seconds > 0 && seconds <= 10)
+                next.cpuPercent = cpuUsage(*previousCpu, current);
+            previousCpu = current;
+        } else {
+            previousCpu.reset();
+        }
+        MEMORYSTATUSEX memory{};
+        memory.dwLength = sizeof(memory);
+        if (GlobalMemoryStatusEx(&memory) && memory.ullTotalPhys > 0 &&
+            memory.ullAvailPhys <= memory.ullTotalPhys) {
+            next.memory = MemoryUsage{memory.ullTotalPhys - memory.ullAvailPhys, memory.ullTotalPhys};
+        }
+    }
     void sample() {
         const auto now = Clock::now();
         const double seconds = std::chrono::duration<double>(now - lastSample).count();
@@ -176,6 +197,7 @@ struct Telemetry::Impl {
         { std::lock_guard lock(viewMutex); next.traceState = view.traceState; next.traceError = view.traceError; }
         // Long suspend gaps get a fresh baseline rather than a misleading rate spike.
         if (seconds > 10) previous.clear();
+        sampleResources(next, seconds);
         sampleAdapters(next, seconds);
         sampleApps(next, seconds);
         next.events = events.load(); next.decodeErrors = decodeErrors.load();
