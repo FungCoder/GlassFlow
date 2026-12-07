@@ -71,6 +71,15 @@ std::string toUtf8(const std::wstring& value) {
         throw std::runtime_error("Cannot encode UTF-8 text");
     return result;
 }
+std::wstring exceptionText(const std::exception& error) {
+    const char* text = error.what();
+    const int size = MultiByteToWideChar(CP_UTF8, 0, text, -1, nullptr, 0);
+    if (size <= 1) return L"未知错误";
+    std::wstring result(size, L'\0');
+    if (!MultiByteToWideChar(CP_UTF8, 0, text, -1, result.data(), size)) return L"未知错误";
+    result.resize(size - 1);
+    return result;
+}
 bool isElevated() {
     HANDLE token = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return false;

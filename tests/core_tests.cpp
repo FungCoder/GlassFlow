@@ -9,6 +9,7 @@
 #include <chrono>
 #include <fstream>
 #include <filesystem>
+#include <stdexcept>
 
 namespace {
 int failures = 0;
@@ -74,6 +75,11 @@ int wmain(int count, wchar_t** arguments) {
     } else expect(false, "registry fixture is writable");
     expect(RegDeleteTreeW(HKEY_CURRENT_USER, testKey.c_str()) == ERROR_SUCCESS, "registry fixture is removed");
     expect(toUtf8(L"流量") == "\xE6\xB5\x81\xE9\x87\x8F", "Chinese diagnostics use UTF-8");
+    expect(exceptionText(std::runtime_error("启动失败")) == L"启动失败", "Chinese exception text is decoded as UTF-8");
+    expect(exceptionText(std::runtime_error("Startup failed")) == L"Startup failed", "ASCII exception text is preserved");
+    expect(exceptionText(std::runtime_error("")) == L"未知错误", "empty exception text has a fallback");
+    expect(exceptionText(std::runtime_error("\xFF")) == L"\uFFFD",
+        "malformed UTF-8 exception text uses a replacement character");
     expect(formatSpeed(0).number == L"0.0" && formatSpeed(0).unit == L"KB/s", "idle uses KB/s");
     expect(formatSpeed(1024).number == L"1.0" && formatSpeed(1024).unit == L"KB/s", "kilobyte threshold");
     expect(formatSpeed(1024 * 1024).unit == L"MB/s", "megabyte threshold");

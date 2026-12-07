@@ -1,4 +1,4 @@
-param([switch]$SkipTests, [switch]$BuildOnly)
+﻿param([switch]$SkipTests, [switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $vswherePath = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'

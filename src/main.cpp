@@ -111,8 +111,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             }
         }
     } catch (const std::exception& error) {
-        const std::string message = error.what();
-        const std::wstring text(message.begin(), message.end());
+        const auto text = gf::exceptionText(error);
         gf::logError(text);
         bool interactiveError = mode != L"--smoke-test";
 #ifdef GLASSFLOW_DEVELOPMENT_TOOLS

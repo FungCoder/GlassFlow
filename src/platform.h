@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <exception>
 #include <string>
 
 namespace gf {
@@ -12,6 +13,7 @@ struct Settings {
 std::wstring executablePath();
 std::wstring errorMessage(DWORD code);
 std::string toUtf8(const std::wstring& value);
+std::wstring exceptionText(const std::exception& error);
 bool isElevated();
 bool systemLightTheme();
 bool systemTransparency();

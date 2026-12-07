@@ -32,15 +32,6 @@ ProcessInfo resolveProcess(DWORD pid) {
     CloseHandle(process);
     return info;
 }
-std::wstring exceptionText(const std::exception& error) {
-    const char* text = error.what();
-    const int size = MultiByteToWideChar(CP_UTF8, 0, text, -1, nullptr, 0);
-    if (size <= 0) return L"未知采集错误";
-    std::wstring result(size, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text, -1, result.data(), size);
-    result.resize(size - 1);
-    return result;
-}
 }
 struct Telemetry::Impl {
     mutable std::mutex viewMutex;
